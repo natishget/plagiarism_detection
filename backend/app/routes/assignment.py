@@ -1,0 +1,15 @@
+from app.models import Assignment
+from app.database import SessionLocal
+from fastapi import APIRouter, HTTPException
+
+router = APIRouter(prefix="/assignment", tags=["assignment"])
+
+@router.get("/")
+def get_assignments():
+    session = SessionLocal()
+    try:
+        assignments = session.query(Assignment).all()
+        return assignments
+    finally:
+        session.close()
+
