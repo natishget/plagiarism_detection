@@ -9,6 +9,7 @@ def get_assignments():
     session = SessionLocal()
     try:
         assignments = session.query(Assignment).all()
+        print(assignments)
         return assignments
     finally:
         session.close()

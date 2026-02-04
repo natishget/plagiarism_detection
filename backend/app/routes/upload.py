@@ -1,7 +1,8 @@
 from fastapi import APIRouter, UploadFile, File, Depends, HTTPException
 from app.services.n8n_client import trigger_n8n
 from app.database import SessionLocal
-from app.models import Assignment, Student
+from app.models import Assignment
+from app.auth import get_current_user
 import shutil
 import os
 import uuid
@@ -14,30 +15,36 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 BACKEND_BASE_URL = os.getenv("BACKEND_BASE_URL", "http://backend:8000")
 
 @router.post("/")
-def upload_assignment(file: UploadFile = File(...)):
+def upload_assignment(file: UploadFile = File(...), current_user=Depends(get_current_user)):
     session = SessionLocal()
-    filename = f"{uuid.uuid4()}_{file.filename}"
+    safe_name = (file.filename or "upload").replace("\x00", "")
+    safe_name = os.path.basename(safe_name)
+    filename = f"{uuid.uuid4()}_{safe_name}"
     file_path = os.path.join(UPLOAD_DIR, filename)
 
     with open(file_path, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
 
     try:
-        student = session.query(Student).filter(Student.email == "student@test.com").first()
-        if not student:
-            student = Student(
-                email="student@test.com",
-                password="placeholder",
-                role="student",
-                full_name="Student",
-            )
-            session.add(student)
-            session.commit()
-            session.refresh(student)
+        original_text = None
+        word_count = None
+        try:
+            if file.content_type and file.content_type.startswith("text/"):
+                with open(file_path, "rb") as uploaded:
+                    content = uploaded.read()
+                decoded = content.decode("utf-8", errors="ignore")
+                decoded = decoded.replace("\x00", "").strip()
+                if decoded:
+                    original_text = decoded
+                    word_count = len(decoded.split())
+        except Exception:
+            pass
 
         assignment = Assignment(
-            student_id=student.id,
+            student_id=current_user.id,
             filename=filename,
+            original_text=original_text,
+            word_count=word_count,
         )
         session.add(assignment)
         session.commit()
@@ -46,7 +53,12 @@ def upload_assignment(file: UploadFile = File(...)):
         file_url = f"{BACKEND_BASE_URL}/files/{filename}"
         n8n_shared_path = f"/home/node/.n8n-files/uploads/{filename}"
         print(f"Triggering n8n with file path: {n8n_shared_path} and file URL: {file_url}")
-        trigger_n8n(n8n_shared_path, assignment.id, file_url=file_url)
+        trigger_n8n(
+            n8n_shared_path,
+            assignment.id,
+            file_url=file_url,
+            student_id=current_user.id,
+        )
 
         return {
             "message": "Assignment uploaded",

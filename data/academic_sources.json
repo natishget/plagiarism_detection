@@ -1,0 +1,26 @@
+[
+	{
+		"title": "Academic Integrity and Plagiarism Detection",
+		"authors": "Jane Smith",
+		"publication_year": 2021,
+		"abstract": "A survey of plagiarism detection techniques in academic settings.",
+		"full_text": "This paper reviews similarity measures, citation analysis, and embedding-based methods.",
+		"source_type": "paper"
+	},
+	{
+		"title": "Research Writing for Undergraduate Students",
+		"authors": "Michael Johnson",
+		"publication_year": 2019,
+		"abstract": "Guidelines for structuring research questions and literature reviews.",
+		"full_text": "The book covers topic selection, evidence synthesis, and citation practices.",
+		"source_type": "textbook"
+	},
+	{
+		"title": "Course Material: Data Science Fundamentals",
+		"authors": "University Teaching Team",
+		"publication_year": 2022,
+		"abstract": "Lecture notes on data preprocessing, model evaluation, and ethics.",
+		"full_text": "Includes sections on responsible AI and academic honesty.",
+		"source_type": "course_material"
+	}
+]

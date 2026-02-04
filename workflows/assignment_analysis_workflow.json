@@ -1,0 +1,72 @@
+{
+	"name": "assignment_analysis_workflow",
+	"nodes": [
+		{
+			"parameters": {
+				"httpMethod": "POST",
+				"path": "assignment",
+				"responseMode": "onReceived"
+			},
+			"id": "webhook-node",
+			"name": "Webhook",
+			"type": "n8n-nodes-base.webhook",
+			"typeVersion": 1,
+			"position": [
+				200,
+				300
+			]
+		},
+		{
+			"parameters": {
+				"fileSelector": "={{$json[\"file_path\"]}}",
+				"binaryPropertyName": "file"
+			},
+			"id": "read-file",
+			"name": "Read File",
+			"type": "n8n-nodes-base.readBinaryFile",
+			"typeVersion": 1,
+			"position": [
+				480,
+				300
+			]
+		},
+		{
+			"parameters": {
+				"functionCode": "return [{ json: { assignment_id: $json.assignment_id, status: 'received' } }];"
+			},
+			"id": "stub-transform",
+			"name": "Stub Transform",
+			"type": "n8n-nodes-base.function",
+			"typeVersion": 1,
+			"position": [
+				760,
+				300
+			]
+		}
+	],
+	"connections": {
+		"Webhook": {
+			"main": [
+				[
+					{
+						"node": "Read File",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Read File": {
+			"main": [
+				[
+					{
+						"node": "Stub Transform",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"active": false
+}
