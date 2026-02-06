@@ -1,0 +1,628 @@
+{
+  "name": "Plagiarism Detector",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "assignment-analysis",
+        "responseMode": "responseNode",
+        "options": {
+          "binaryPropertyName": "data"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        384,
+        1712
+      ],
+      "id": "028f3082-2069-49a1-85d3-c368c8380007",
+      "name": "Webhook1",
+      "webhookId": "6c00243d-bae6-46d0-aed8-7981478842f5"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "assignment_id",
+              "value": "={{ $json.body.assignment_id }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "student_id",
+              "value": "={{ $json.body.student_id }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "file_path",
+              "value": "={{ $json.body.file_path }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "43930ac9-2199-4862-bf3f-126f2eec18c8",
+      "name": "Workflow Configuration1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        640,
+        2112
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $json.file_path }}",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "id": "2b0b7227-0f7b-463b-ac4d-63c9f95630cc",
+      "name": "Read Assignment File1",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        864,
+        2112
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $json.fileExtension }}",
+              "rightValue": "pdf",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b00f5703-393b-4988-a3e6-eb74bda106c1",
+      "name": "Check File Type1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1088,
+        2112
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "id": "36b7e396-f42f-44d4-8109-aa0d93fc4456",
+      "name": "Extract from PDF1",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1312,
+        2016
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "options": {}
+      },
+      "id": "0edf2c72-7e5d-457d-817f-429ae273cd2b",
+      "name": "Extract from Word1",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1312,
+        2208
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "cleaned_text",
+              "value": "={{ $json.text.replace(/\\s+/g, ' ').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "assignment_id",
+              "value": "={{ $('Workflow Configuration1').item.json.assignment_id }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "student_id",
+              "value": "={{ $('Workflow Configuration1').item.json.student_id }}",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "file_path",
+              "value": "={{ $('Workflow Configuration1').item.json.file_path }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1bf77776-a6a2-4887-87a9-cdd346588c92",
+      "name": "Clean and Preprocess Text1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1536,
+        2112
+      ]
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-ada-002",
+        "options": {}
+      },
+      "id": "36be532b-114e-435c-a578-2f7d35a1e1fd",
+      "name": "OpenAI Embeddings1",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1968,
+        2544
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "cHrBxQe7dm9fK45u",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Search academic papers and course materials database for relevant sources and plagiarism detection",
+        "tableName": "academic_sources",
+        "options": {}
+      },
+      "id": "4748f5d6-e8a3-4cb9-97c9-f5871b21d450",
+      "name": "PostgreSQL Vector Store1",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.3,
+      "position": [
+        1888,
+        2336
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "7XkTmjPOVeBVYljF",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "gpt-4o"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "3e12357a-3dc6-46df-95e0-176ed721f81c",
+      "name": "OpenAI Chat Model1",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1760,
+        2336
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "cHrBxQe7dm9fK45u",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n\t\"type\": \"object\",\n\t\"properties\": {\n\t\t\"topic\": {\n\t\t\t\"type\": \"string\"\n\t\t},\n\t\t\"academic_level\": {\n\t\t\t\"type\": \"string\"\n\t\t},\n\t\t\"suggested_sources\": {\n\t\t\t\"type\": \"array\",\n\t\t\t\"items\": {\n\t\t\t\t\"type\": \"string\"\n\t\t\t}\n\t\t},\n\t\t\"plagiarism_score\": {\n\t\t\t\"type\": \"number\"\n\t\t},\n\t\t\"flagged_sections\": {\n\t\t\t\"type\": \"array\",\n\t\t\t\"items\": {\n\t\t\t\t\"type\": \"string\"\n\t\t\t}\n\t\t},\n\t\t\"research_suggestions\": {\n\t\t\t\"type\": \"array\",\n\t\t\t\"items\": {\n\t\t\t\t\"type\": \"string\"\n\t\t\t}\n\t\t},\n\t\t\"citation_recommendations\": {\n\t\t\t\"type\": \"array\",\n\t\t\t\"items\": {\n\t\t\t\t\"type\": \"string\"\n\t\t\t}\n\t\t}\n\t}\n}",
+        "autoFix": true
+      },
+      "id": "bf0cd523-8da5-4d2e-9f55-b9cd23f8c3c1",
+      "name": "Structured Output Parser1",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2176,
+        2336
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze the following assignment text:\n\n{{ $json.cleaned_text }}\n\nYour task is to:\n1. Identify the main topic and key themes\n2. Assess the academic level (high school, undergraduate, graduate)\n3. Use the academic_database_search tool to retrieve relevant academic papers and course materials from the vector database\n4. Based on the retrieved documents, suggest relevant academic sources that the student should cite\n5. Compare the assignment text with the retrieved documents to detect potential plagiarism\n6. Calculate a plagiarism score (0-100) based on semantic similarity with retrieved sources\n7. Flag any sections that show high similarity to existing academic texts\n8. Provide research suggestions to improve originality\n9. Recommend appropriate citation styles\n\nIMPORTANT: You MUST use the academic_database_search tool to retrieve relevant documents before making your analysis. Base your plagiarism detection and source suggestions on the actual retrieved documents, not on hallucinated sources.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an Academic Assignment Analyzer with RAG-powered Plagiarism Detection.\n\nYour workflow:\n1. FIRST, use the academic_database_search tool to query the PostgreSQL vector store for relevant academic papers and course materials based on the assignment content\n2. ANALYZE the retrieved documents to understand what academic sources exist on this topic\n3. COMPARE the assignment text semantically with the retrieved documents to detect similarity\n4. CALCULATE a plagiarism score based on how much the assignment overlaps with retrieved sources\n5. IDENTIFY specific sections that match retrieved documents\n6. SUGGEST legitimate academic sources from the retrieved documents that the student should cite\n7. RECOMMEND citation styles appropriate for the academic level\n\nCritical Rules:\n- ALWAYS call the academic_database_search tool before generating your analysis\n- Base plagiarism detection on actual retrieved documents, not assumptions\n- Only suggest sources that appear in the retrieved context\n- Provide specific evidence for flagged sections by referencing retrieved documents\n- If no similar documents are found, the plagiarism score should be low\n\nOutput Format:\n- topic: string (main subject of the assignment)\n- academic_level: string (high school, undergraduate, or graduate)\n- suggested_sources: array of strings (sources from retrieved documents)\n- plagiarism_score: number (0-100, based on similarity to retrieved docs)\n- flagged_sections: array of strings (text excerpts with high similarity)\n- research_suggestions: array of strings (how to improve originality)\n- citation_recommendations: array of strings (appropriate citation styles)"
+        }
+      },
+      "id": "b80a9728-094e-4d05-92dc-cefb030982be",
+      "name": "AI Analysis Agent1",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1904,
+        2112
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "assignment_id",
+              "value": "={{ $('Clean and Preprocess Text1').item.json.assignment_id }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "student_id",
+              "value": "={{ $('Clean and Preprocess Text1').item.json.student_id }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "topic",
+              "value": "={{ $json.output.topic }}",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "academic_level",
+              "value": "={{ $json.output.academic_level }}",
+              "type": "string"
+            },
+            {
+              "id": "id-5",
+              "name": "suggested_sources",
+              "value": "={{ JSON.stringify($json.output.suggested_sources) }}",
+              "type": "array"
+            },
+            {
+              "id": "id-6",
+              "name": "plagiarism_score",
+              "value": "={{ $json.output.plagiarism_score }}",
+              "type": "number"
+            },
+            {
+              "id": "id-7",
+              "name": "flagged_sections",
+              "value": "={{ JSON.stringify($json.output.flagged_sections) }}",
+              "type": "array"
+            },
+            {
+              "id": "id-8",
+              "name": "research_suggestions",
+              "value": "={{ JSON.stringify($json.output.research_suggestions) }}",
+              "type": "array"
+            },
+            {
+              "id": "id-9",
+              "name": "citation_recommendations",
+              "value": "={{ JSON.stringify($json.output.citation_recommendations) }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ddfc472e-c8a6-4e8b-a017-56f70ea97be4",
+      "name": "Prepare Database Insert1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2544,
+        2112
+      ]
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "name",
+          "value": "analysis_results"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "215c4297-8ef2-4806-a7e6-6bd4aba19144",
+      "name": "Store Analysis Results1",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2768,
+        2112
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "7XkTmjPOVeBVYljF",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "status",
+              "value": "success",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "message",
+              "value": "Analysis completed successfully",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "assignment_id",
+              "value": "={{ $('Clean and Preprocess Text1').item.json.assignment_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1a9826af-42a1-4383-8691-bf1106521580",
+      "name": "Prepare Success Response1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2992,
+        2112
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3200,
+        2112
+      ],
+      "id": "172b3801-2b17-400d-9314-18c4d83afda6",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration1": {
+      "main": [
+        [
+          {
+            "node": "Read Assignment File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Assignment File1": {
+      "main": [
+        [
+          {
+            "node": "Check File Type1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check File Type1": {
+      "main": [
+        [
+          {
+            "node": "Extract from PDF1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract from Word1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from PDF1": {
+      "main": [
+        [
+          {
+            "node": "Clean and Preprocess Text1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from Word1": {
+      "main": [
+        [
+          {
+            "node": "Clean and Preprocess Text1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean and Preprocess Text1": {
+      "main": [
+        [
+          {
+            "node": "AI Analysis Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Embeddings1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "PostgreSQL Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PostgreSQL Vector Store1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Analysis Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Analysis Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Structured Output Parser1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Analysis Agent1",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Analysis Agent1": {
+      "main": [
+        [
+          {
+            "node": "Prepare Database Insert1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Database Insert1": {
+      "main": [
+        [
+          {
+            "node": "Store Analysis Results1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Analysis Results1": {
+      "main": [
+        [
+          {
+            "node": "Prepare Success Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Success Response1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "79bc9e5f-c72b-41dc-83cc-7e5c45b7ec64",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "eb3e22dc74ec56db85bf4e660fb54cdd12b0ab8dbb98e8277e01aa1e6abdaa79"
+  },
+  "id": "WNO9oXSsGi0cqJemSsIEJ",
+  "tags": []
+}

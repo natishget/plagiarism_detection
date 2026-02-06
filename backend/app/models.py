@@ -1,6 +1,7 @@
 from sqlalchemy import Column, Integer, String, Text, Float, ForeignKey, TIMESTAMP
-from sqlalchemy.orm import relationship
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.sql import func
+from pgvector.sqlalchemy import Vector
 from .database import Base
 
 class Student(Base):
@@ -8,7 +9,7 @@ class Student(Base):
 
     id = Column(Integer, primary_key=True)
     email = Column(String, unique=True, nullable=False)
-    password = Column(String, nullable=False)
+    password_hash = Column(String, nullable=False)
     role=Column(String, default="student")
     full_name = Column(String)
     student_id = Column(String)
@@ -33,10 +34,23 @@ class AnalysisResult(Base):
 
     id = Column(Integer, primary_key=True)
     assignment_id = Column(Integer, ForeignKey("assignments.id"))
-    suggested_sources = Column(Text)
+    suggested_sources = Column(JSONB)
     plagiarism_score = Column(Float)
-    flagged_sections = Column(Text)
+    flagged_sections = Column(JSONB)
     research_suggestions = Column(Text)
     citation_recommendations = Column(Text)
     confidence_score = Column(Float)
     analyzed_at = Column(TIMESTAMP, server_default=func.now())
+
+
+class AcademicSource(Base):
+    __tablename__ = "academic_sources"
+
+    id = Column(Integer, primary_key=True)
+    title = Column(String, nullable=False)
+    authors = Column(String)
+    publication_year = Column(Integer)
+    abstract = Column(Text)
+    full_text = Column(Text)
+    source_type = Column(String)
+    embedding = Column(Vector(1536))
