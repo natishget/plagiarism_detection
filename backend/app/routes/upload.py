@@ -70,7 +70,7 @@ def upload_assignment(file: UploadFile = File(...), current_user=Depends(get_cur
 
 
 @router.get("/files/{filename}")
-def download_file(filename: str):
+def download_file(filename: str, current_user=Depends(get_current_user)):
     file_path = os.path.join(UPLOAD_DIR, filename)
     if not os.path.isfile(file_path):
         raise HTTPException(status_code=404, detail="File not found")
